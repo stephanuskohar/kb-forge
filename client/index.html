@@ -284,6 +284,30 @@
         <li><strong>Settings.</strong> Pick a provider, paste your own API key (stored server-side, never sent to the client), and test the connection before switching to AI mode.</li>
       </ol>
       <p class="hint">AI output is always a suggestion: it is validated before it can be accepted, and stays unverified until you approve it.</p>
+
+      <h3>Connecting your own AI provider (Settings view)</h3>
+      <p>KB Forge never ships with a built-in AI key. You bring your own, and it never leaves the server &mdash;
+      the client JS never sees it, only whether a key is saved.</p>
+      <ol class="guide-steps">
+        <li>Open <strong>Settings</strong> in the rail.</li>
+        <li>Under <strong>Provider</strong>, pick one: <strong>Anthropic</strong>, <strong>Gemini</strong>, or
+          <strong>OpenAI-compatible</strong> (any endpoint that speaks the OpenAI chat-completions API &mdash; e.g. your
+          own proxy, Azure OpenAI, or a local model server).</li>
+        <li>The <strong>Model</strong> field fills in with a placeholder default for that provider &mdash; edit it to
+          whatever model id your account actually has access to; it is never assumed to be correct.</li>
+        <li>If you picked <strong>OpenAI-compatible</strong>, a <strong>Base URL</strong> field appears &mdash; it must
+          start with <code>https://</code>. A warning reminds you that your KB text is sent to this address, so only
+          point it at an endpoint you trust.</li>
+        <li>Paste your API key into <strong>API key</strong> and click <strong>Save key</strong>. The label next to it
+          flips to "(saved)" &mdash; the key itself is never shown again or sent back to the browser.</li>
+        <li>Click <strong>Test connection</strong>. This makes one tiny request (16 tokens, "Reply with OK") and
+          reports whether it succeeded, so you can catch a bad key or wrong model before using it for real.</li>
+        <li>Flip <strong>Mode</strong> from <strong>Local (no API)</strong> to <strong>AI (your provider)</strong>.
+          Only now will <strong>Polish</strong> actually call out to the provider; everything else in the app keeps
+          working exactly the same in Local mode, with no key required.</li>
+        <li>To disconnect, click <strong>Clear key</strong>, or just switch Mode back to Local &mdash; AI calls are
+          refused server-side whenever mode isn't "ai", even if a key is still saved.</li>
+      </ol>
     </div>
   </div>
 </div>
