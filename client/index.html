@@ -31,6 +31,7 @@
     <div class="rail-section-label">Demo</div>
     <div style="padding: 0 16px; display:flex; flex-direction:column; gap:8px;">
       <button id="btn-load-demo-rail" style="width:100%;">Load demo KB</button>
+      <button id="btn-clear-demo-rail" style="width:100%;">Clear demo data</button>
       <button id="btn-open-guide" style="width:100%;">? Guide</button>
     </div>
   </nav>
@@ -266,8 +267,9 @@
       <p>KB Forge turns raw analyst artifacts (SQL, schema CSV, docs) into plain-language knowledge base entries,
       decides automatically whether each one is new or an update to something that already exists, and scores
       the health of the whole KB. Entries tagged <span class="tag-demo">demo</span> are the synthetic seed data from
-      <strong>Load demo KB</strong>, not anything you ingested yourself &mdash; click that button any time to reset to a known
-      starting point.</p>
+      <strong>Load demo KB</strong>, not anything you ingested yourself. Click <strong>Load demo KB</strong> any time to
+      bring the seed data in (your own entries are kept); click <strong>Clear demo data</strong> to take it back out
+      again, leaving only what you ingested yourself.</p>
 
       <h3>Walkthrough (about 5 minutes)</h3>
       <ol class="guide-steps">

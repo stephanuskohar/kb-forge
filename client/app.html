@@ -830,19 +830,55 @@
     return { entries: entries, sources: sources, synonyms: synonyms, samples: samples };
   }
 
+  function mergeById(existing, incoming) {
+    var indexById = {};
+    existing.forEach(function (x, i) { indexById[x.id] = i; });
+    var result = existing.slice();
+    incoming.forEach(function (item) {
+      if (indexById.hasOwnProperty(item.id)) result[indexById[item.id]] = item;
+      else { indexById[item.id] = result.length; result.push(item); }
+    });
+    return result;
+  }
+  function mergeSynonyms(existing, incoming) {
+    var seen = {};
+    existing.forEach(function (s) { seen[s.term + '|' + s.alias] = true; });
+    var result = existing.slice();
+    incoming.forEach(function (s) {
+      var key = s.term + '|' + s.alias;
+      if (!seen[key]) { seen[key] = true; result.push(s); }
+    });
+    return result;
+  }
   function loadDemo() {
     var seed = demoSeed();
-    State.entries = seed.entries; State.sources = seed.sources; State.synonyms = seed.synonyms;
+    var hadSourceId = {};
+    State.sources.forEach(function (s) { hadSourceId[s.id] = true; });
+    State.entries = mergeById(State.entries, seed.entries);
+    State.sources = mergeById(State.sources, seed.sources);
+    State.synonyms = mergeSynonyms(State.synonyms, seed.synonyms);
     State.decisions = []; State.retrieval = null; State.sortCol = null; State.demoSamples = seed.samples;
     persistEntries();
-    seed.sources.forEach(function (s) { callServer('logSource', JSON.stringify(s)).catch(function () {}); });
+    seed.sources.filter(function (s) { return !hadSourceId[s.id]; })
+      .forEach(function (s) { callServer('logSource', JSON.stringify(s)).catch(function () {}); });
     renderIngestSamples();
     renderAll();
     switchView('heatmap');
-    toast('Demo KB loaded.', 'ok');
+    toast('Demo KB loaded. Your own entries, if any, are kept.', 'ok');
+  }
+  function clearDemoData() {
+    var cleared = false;
+    State.entries.forEach(function (e) {
+      if (isDemo(e) && e.status === 'active') { e.status = 'archived'; e.updatedAt = new Date().toISOString(); cleared = true; }
+    });
+    if (!cleared) { toast('No active demo entries to clear.', 'ok'); return; }
+    State.demoSamples = null;
+    renderIngestSamples();
+    persistEntries().then(function () { renderAll(); toast('Demo entries cleared. Load demo KB brings them back.', 'ok'); });
   }
   qs('btn-load-demo-empty').addEventListener('click', loadDemo);
   qs('btn-load-demo-rail').addEventListener('click', loadDemo);
+  qs('btn-clear-demo-rail').addEventListener('click', clearDemoData);
 
   // ---------------------------------------------------------------- guide modal
   function openGuide() { qs('guide-overlay').hidden = false; }
