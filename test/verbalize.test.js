@@ -168,3 +168,13 @@ test('notices pass through unchanged', function () {
   var result = Verbalize.run(extracted);
   assert.deepStrictEqual(result.notices, ['CTE detected; CTEs are not supported by the local verbalizer.']);
 });
+
+test('computed metric (a ratio of aggregates) is never guessed: no fact, a gap question instead', function () {
+  var extracted = baseExtracted({
+    computedMetrics: [{ expr: '(sum(a.price_pp * a.amount)) / sum(a.amount)', alias: 'asp' }]
+  });
+  var result = Verbalize.run(extracted);
+  assert.deepStrictEqual(result.facts, []);
+  assert.ok(result.gapQuestions.some(function (q) { return q.indexOf('asp') !== -1; }));
+  assert.ok(result.explanation.indexOf('`(sum(a.price_pp * a.amount)) / sum(a.amount)`') !== -1);
+});

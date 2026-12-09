@@ -74,6 +74,11 @@ var Verbalize = (function () {
       explanationParts.push('Could not parse condition `' + fragment + '`.');
       gapQuestions.push('What does `' + fragment + '` mean?');
     });
+    (extracted.computedMetrics || []).forEach(function (cm) {
+      var label = cm.alias || 'this metric';
+      explanationParts.push('`' + cm.expr + '` (' + label + ') is a computed metric; it needs a human-written definition.');
+      gapQuestions.push('What does ' + label + ' actually compute, and why (`' + cm.expr + '`)?');
+    });
 
     var pitfalls = [];
     (extracted.partitionColumns || []).forEach(function (p) {

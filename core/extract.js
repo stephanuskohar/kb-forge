@@ -22,7 +22,7 @@ var Extract = (function () {
 
   function extractTables(sql) {
     var tables = [];
-    var re = /\b(FROM|JOIN)\s+([a-zA-Z_][\w]*)\s*(?:AS\s+)?([a-zA-Z_]\w*)?/gi;
+    var re = /\b(FROM|JOIN)\s+([a-zA-Z_][\w]*(?:\.[a-zA-Z_][\w]*)?)\s*(?:AS\s+)?([a-zA-Z_]\w*)?/gi;
     var match;
     while ((match = re.exec(sql)) !== null) {
       var name = match[2];
@@ -50,15 +50,86 @@ var Extract = (function () {
     return joins;
   }
 
+  var SIMPLE_AGG_RE = /^(SUM|AVG|COUNT)\s*\(\s*(DISTINCT\s+)?([\w.*]+)\s*\)$/i;
+  var AGG_CALL_RE = /\b(SUM|AVG|COUNT)\s*\(/i;
+
+  function findTopLevelKeyword(sql, keyword, fromIndex) {
+    var re = new RegExp('\\b' + keyword + '\\b', 'yi');
+    var depth = 0;
+    for (var i = fromIndex || 0; i < sql.length; i++) {
+      var ch = sql[i];
+      if (ch === '(') { depth++; continue; }
+      if (ch === ')') { depth--; continue; }
+      if (depth === 0) {
+        re.lastIndex = i;
+        if (re.test(sql)) return i;
+      }
+    }
+    return -1;
+  }
+
+  function splitTopLevel(str, sep) {
+    var parts = [];
+    var depth = 0, inStr = false, current = '';
+    for (var i = 0; i < str.length; i++) {
+      var ch = str[i];
+      if (ch === "'") inStr = !inStr;
+      if (!inStr) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+      }
+      if (ch === sep && depth === 0 && !inStr) {
+        parts.push(current);
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) parts.push(current);
+    return parts;
+  }
+
+  function extractTopLevelSelectColumns(sql) {
+    var selectIdx = findTopLevelKeyword(sql, 'SELECT', 0);
+    if (selectIdx === -1) return [];
+    var afterSelect = selectIdx + 'SELECT'.length;
+    var fromIdx = findTopLevelKeyword(sql, 'FROM', afterSelect);
+    if (fromIdx === -1) return [];
+    var columnsText = sql.slice(afterSelect, fromIdx);
+    return splitTopLevel(columnsText, ',').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  function parseSelectColumn(colExpr) {
+    var expr = colExpr.trim();
+    var alias = null;
+    var explicit = /^([\s\S]*?)\s+AS\s+([a-zA-Z_]\w*)\s*$/i.exec(expr);
+    if (explicit) {
+      expr = explicit[1].trim();
+      alias = explicit[2];
+    } else {
+      var implicit = /^([\s\S]*\S)\s+([a-zA-Z_]\w*)\s*$/.exec(expr);
+      if (implicit) {
+        expr = implicit[1].trim();
+        alias = implicit[2];
+      }
+    }
+    return { expr: expr, alias: alias };
+  }
+
   function extractAggregates(sql) {
     var aggregates = [];
-    var re = /\b(SUM|AVG|COUNT)\s*\(\s*(DISTINCT\s+)?([\w.*]+)\s*\)\s*(?:AS\s+([a-zA-Z_]\w*))?/gi;
-    var match;
-    while ((match = re.exec(sql)) !== null) {
-      var fn = match[1].toUpperCase() + (match[2] ? ' DISTINCT' : '');
-      aggregates.push({ fn: fn, expr: match[3], alias: match[4] || null });
-    }
-    return aggregates;
+    var computedMetrics = [];
+    extractTopLevelSelectColumns(sql).forEach(function (colExpr) {
+      var parsed = parseSelectColumn(colExpr);
+      var simple = SIMPLE_AGG_RE.exec(parsed.expr);
+      if (simple) {
+        var fn = simple[1].toUpperCase() + (simple[2] ? ' DISTINCT' : '');
+        aggregates.push({ fn: fn, expr: simple[3], alias: parsed.alias });
+      } else if (AGG_CALL_RE.test(parsed.expr)) {
+        computedMetrics.push({ expr: parsed.expr, alias: parsed.alias });
+      }
+    });
+    return { aggregates: aggregates, computedMetrics: computedMetrics };
   }
 
   function findWhereClause(sql) {
@@ -124,10 +195,23 @@ var Extract = (function () {
     return { whereConditions: whereConditions, partitionColumns: partitionColumns, unknownFragments: unknownFragments };
   }
 
+  function labelForSelectColumn(parsed, index) {
+    if (parsed.alias) return parsed.alias;
+    if (/^[\w]+(\.[\w]+)?$/.test(parsed.expr)) return columnOf(parsed.expr);
+    return 'column ' + (index + 1);
+  }
+
   function extractGroupBy(sql, tables) {
     var match = /\bGROUP\s+BY\b([\s\S]*?)(?:\bORDER\s+BY\b|\bHAVING\b|$)/i.exec(sql);
     if (!match) return [];
+    var selectColumns = null;
     return match[1].split(',').map(function (c) { return c.trim(); }).filter(Boolean).map(function (ref) {
+      if (/^\d+$/.test(ref)) {
+        if (!selectColumns) selectColumns = extractTopLevelSelectColumns(sql).map(parseSelectColumn);
+        var idx = parseInt(ref, 10) - 1;
+        var col = selectColumns[idx];
+        return { table: null, column: col ? labelForSelectColumn(col, idx) : ref };
+      }
       return { table: resolveTable(tables, ref), column: columnOf(ref) };
     });
   }
@@ -155,10 +239,11 @@ var Extract = (function () {
     return out;
   }
 
-  function collectEntities(tables, joins, aggregates, where, groupByColumns) {
+  function collectEntities(tables, joins, aggregates, computedMetrics, where, groupByColumns) {
     var raw = [];
     tables.forEach(function (t) { raw.push(t.name); });
     aggregates.forEach(function (a) { raw.push(a.alias || columnOf(a.expr)); });
+    computedMetrics.forEach(function (c) { if (c.alias) raw.push(c.alias); });
     joins.forEach(function (j) { raw.push(j.keyA); raw.push(j.keyB); });
     groupByColumns.forEach(function (g) { raw.push(g.column); });
     where.partitionColumns.forEach(function (p) { raw.push(p.column); });
@@ -179,20 +264,21 @@ var Extract = (function () {
   function run(sql) {
     var tables = extractTables(sql);
     var joins = extractJoins(sql, tables);
-    var aggregates = extractAggregates(sql);
+    var aggResult = extractAggregates(sql);
     var where = extractWhere(sql, tables);
     var groupByColumns = extractGroupBy(sql, tables);
     var notices = extractNotices(sql);
     return {
       tables: tables,
       joins: joins,
-      aggregates: aggregates,
+      aggregates: aggResult.aggregates,
+      computedMetrics: aggResult.computedMetrics,
       whereConditions: where.whereConditions,
       partitionColumns: where.partitionColumns,
       unknownFragments: where.unknownFragments,
       groupByColumns: groupByColumns,
       notices: notices,
-      entities: collectEntities(tables, joins, aggregates, where, groupByColumns)
+      entities: collectEntities(tables, joins, aggResult.aggregates, aggResult.computedMetrics, where, groupByColumns)
     };
   }
 

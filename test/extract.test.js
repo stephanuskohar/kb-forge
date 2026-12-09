@@ -116,3 +116,37 @@ test('entitiesFromText pulls acronyms and snake_case identifiers from plain docs
   var entities = Extract.entitiesFromText('GMV is computed from grass_date filters. SKU threshold applies.');
   assert.deepStrictEqual(entities.slice().sort(), ['gmv', 'grass_date', 'sku'].sort());
 });
+
+test('table name keeps the schema prefix instead of truncating at the dot', function () {
+  var sql = 'SELECT SUM(a.gmv) AS g FROM mp_order.dwd_order_item_all_ent_df a GROUP BY a.seller_id';
+  var result = Extract.run(sql);
+  assert.deepStrictEqual(result.tables, [
+    { name: 'mp_order.dwd_order_item_all_ent_df', alias: 'a' }
+  ]);
+});
+
+test('a simple aggregate with an implicit alias (no AS) is still captured', function () {
+  var sql = "SELECT coalesce(s.l1_cat, 'Others') l1_cat, COUNT(DISTINCT a.item_id) selling_sku FROM orders a JOIN s ON a.x = s.y GROUP BY 1";
+  var result = Extract.run(sql);
+  assert.deepStrictEqual(result.aggregates, [
+    { fn: 'COUNT DISTINCT', expr: 'a.item_id', alias: 'selling_sku' }
+  ]);
+});
+
+test('a ratio of two aggregates is flagged as a computed metric, not a wrong simple aggregate', function () {
+  var sql = 'SELECT (sum(a.price_pp * a.amount)) / sum(a.amount) AS asp FROM orders a';
+  var result = Extract.run(sql);
+  assert.deepStrictEqual(result.aggregates, []);
+  assert.deepStrictEqual(result.computedMetrics, [
+    { expr: '(sum(a.price_pp * a.amount)) / sum(a.amount)', alias: 'asp' }
+  ]);
+});
+
+test('positional GROUP BY resolves to the aliased SELECT column, not the raw ordinal', function () {
+  var sql = "SELECT date(a.create_datetime) AS grass_date, coalesce(s.l1_cat, 'Others') l1_cat, SUM(a.gmv) AS total_gmv FROM orders a GROUP BY 1, 2";
+  var result = Extract.run(sql);
+  assert.deepStrictEqual(result.groupByColumns, [
+    { table: null, column: 'grass_date' },
+    { table: null, column: 'l1_cat' }
+  ]);
+});
