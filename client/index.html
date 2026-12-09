@@ -264,12 +264,40 @@
       <button id="btn-close-guide" aria-label="Close guide">&times;</button>
     </div>
     <div class="modal-body">
+      <p class="hint"><strong>The idea in one line:</strong> you give it a query (or a doc) &mdash; it gives you back a
+      knowledge base entry. Nothing is shared with the company LLM until a human approves it.</p>
+
       <p>KB Forge turns raw analyst artifacts (SQL, schema CSV, docs) into plain-language knowledge base entries,
       decides automatically whether each one is new or an update to something that already exists, and scores
       the health of the whole KB. Entries tagged <span class="tag-demo">demo</span> are the synthetic seed data from
       <strong>Load demo KB</strong>, not anything you ingested yourself. Click <strong>Load demo KB</strong> any time to
       bring the seed data in (your own entries are kept); click <strong>Clear demo data</strong> to take it back out
       again, leaving only what you ingested yourself.</p>
+
+      <h3>What a KB entry actually is</h3>
+      <p>Every entry is a self-contained answer to a question an analyst would ask, written in plain language so the
+      company LLM can read it directly &mdash; never raw SQL in the prose. Concretely, each one carries:</p>
+      <ol class="guide-steps">
+        <li><strong>Scope</strong> &mdash; <em>whenToUse</em>: which question types this entry answers.</li>
+        <li><strong>The rule itself</strong> &mdash; <em>plainDefinition</em> and <em>explanation</em>: what it is and how it works.</li>
+        <li><strong>Why it matters</strong> &mdash; <em>whyItMatters</em>: the intent behind it, filled in by you or suggested by AI (marked <code>SUGGESTED:</code> until you confirm it).</li>
+        <li><strong>Exceptions and caveats</strong> &mdash; <em>pitfalls</em>: ways this entry gets misused.</li>
+        <li><strong>A worked example</strong> &mdash; <em>example</em>: a concrete value, in plain words.</li>
+        <li><strong>Supporting source</strong> &mdash; <em>codeRef</em>: the original SQL, kept as evidence, fenced at the end, never mixed into the prose above.</li>
+      </ol>
+      <p>Nothing is <em>verified</em> until a human approves it &mdash; an entry can exist and be usable while it is still
+      a draft, same as working in a local copy before it becomes something the whole team relies on.</p>
+
+      <h3>From query to shared knowledge</h3>
+      <p>Going from "I pasted a query" to "the company LLM can rely on this" happens in stages, and you can stop at
+      any stage:</p>
+      <ol class="guide-steps">
+        <li><strong>Ingest</strong> turns your query or doc into a draft entry and a decision (create / update / merge / duplicate / conflict / review) &mdash; nothing is saved yet.</li>
+        <li><strong>Approve</strong> (or answer a gap question) writes it into the KB, where you and the Heatmap can see and validate it.</li>
+        <li><strong>Verified</strong> entries are the ones Export and the real company LLM should actually read &mdash; toggle "verified only" when exporting to enforce this.</li>
+      </ol>
+      <p class="hint">A correction you make in one Ingest run only ever applies to that one entry &mdash; there's no
+      separate "save this permanently" step beyond Approve; Approve <em>is</em> the save.</p>
 
       <h3>Walkthrough (about 5 minutes)</h3>
       <ol class="guide-steps">
