@@ -88,6 +88,33 @@ textarea { resize: vertical; min-height: 90px; }
 label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: var(--sp-1); }
 .field { margin-bottom: var(--sp-4); }
 .hint { color: var(--text-faint); font-size: 12px; margin-top: var(--sp-1); }
+.tag-demo {
+  display: inline-block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-muted); border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; vertical-align: middle;
+}
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(5, 7, 12, 0.72); display: flex;
+  align-items: center; justify-content: center; z-index: 50; padding: var(--sp-5);
+}
+.modal-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  max-width: 640px; width: 100%; max-height: 85vh; display: flex; flex-direction: column;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.modal-head h2 { margin: 0; font-size: 16px; }
+.modal-head button {
+  background: none; border: none; color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; padding: var(--sp-1);
+}
+.modal-head button:hover { color: var(--text); }
+.modal-body { padding: var(--sp-5); overflow-y: auto; }
+.modal-body h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: var(--sp-5) 0 var(--sp-3); }
+.guide-steps { padding-left: 1.25em; display: flex; flex-direction: column; gap: var(--sp-3); }
+.guide-steps li { line-height: 1.5; }
 
 /* ---- app shell: schema-tree rail + console header + main ---- */
 #app {

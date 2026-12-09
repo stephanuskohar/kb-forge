@@ -29,8 +29,9 @@
       <span><span class="rail-tree-guide">└─ </span>Settings</span>
     </div>
     <div class="rail-section-label">Demo</div>
-    <div style="padding: 0 16px;">
+    <div style="padding: 0 16px; display:flex; flex-direction:column; gap:8px;">
       <button id="btn-load-demo-rail" style="width:100%;">Load demo KB</button>
+      <button id="btn-open-guide" style="width:100%;">? Guide</button>
     </div>
   </nav>
 
@@ -254,3 +255,33 @@
   </footer>
 </div>
 <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+<div class="modal-overlay" id="guide-overlay" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-head">
+      <h2 id="guide-title">Guide: how KB Forge works</h2>
+      <button id="btn-close-guide" aria-label="Close guide">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>KB Forge turns raw analyst artifacts (SQL, schema CSV, docs) into plain-language knowledge base entries,
+      decides automatically whether each one is new or an update to something that already exists, and scores
+      the health of the whole KB. Entries tagged <span class="tag-demo">demo</span> are the synthetic seed data from
+      <strong>Load demo KB</strong>, not anything you ingested yourself &mdash; click that button any time to reset to a known
+      starting point.</p>
+
+      <h3>Walkthrough (about 5 minutes)</h3>
+      <ol class="guide-steps">
+        <li><strong>Load demo KB</strong> (rail, bottom left). Seeds six flawed example entries so the Heatmap starts red/yellow instead of empty.</li>
+        <li><strong>Heatmap.</strong> The hero view: a score out of 100, eight scored dimensions, a sortable entry grid, and the top-10 ranked fixes that would raise the score most.</li>
+        <li><strong>Ingest.</strong> Paste a SQL query or a plain document, or click one of the five demo sample buttons, then <strong>Run</strong>. The router decides create / update / duplicate / conflict / supersede / review and shows its reasoning and a diff. Approve or reject it.</li>
+        <li><strong>Review queue.</strong> Anything the router wasn't confident about (match score 0.35&ndash;0.6) waits here &mdash; it is never auto-applied.</li>
+        <li><strong>Gap cards.</strong> Entries missing an owner, intent, example, or with an undefined acronym get a plain-language question here. Answer it and the field fills in.</li>
+        <li><strong>Retrieval check.</strong> Generates test questions from each entry's facts and checks whether the KB would actually surface the right entry for each one.</li>
+        <li><strong>Polish.</strong> Compare the local (rule-based) rewrite of an entry side by side with an AI rewrite, then Accept or Discard. Requires AI mode and a saved key in Settings; shows a token estimate and asks you to confirm before every call, capped at 10 calls per run.</li>
+        <li><strong>Export.</strong> Markdown or JSON, verified entries only by default. If the download button is blocked, use Select all and copy instead.</li>
+        <li><strong>Settings.</strong> Pick a provider, paste your own API key (stored server-side, never sent to the client), and test the connection before switching to AI mode.</li>
+      </ol>
+      <p class="hint">AI output is always a suggestion: it is validated before it can be accepted, and stays unverified until you approve it.</p>
+    </div>
+  </div>
+</div>

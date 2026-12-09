@@ -33,6 +33,9 @@
   function genId(prefix) {
     return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
+  function isDemo(entry) {
+    return entry.id.indexOf('demo_') === 0;
+  }
   function toast(message, type) {
     var region = qs('toast-region');
     var el = document.createElement('div');
@@ -226,7 +229,7 @@
         return '<span class="cell-swatch"><span class="chip" style="background:' + color + ';"></span>' + (ok ? yes : no) + '</span>';
       }
       var cells = [
-        '<td class="entry-title">' + esc(entry.title) + '</td>',
+        '<td class="entry-title">' + esc(entry.title) + (isDemo(entry) ? ' <span class="tag-demo">demo</span>' : '') + '</td>',
         '<td><span class="badge badge-' + (entry.status === 'active' ? 'create' : 'duplicate') + '"><span class="dot"></span>' + esc(entry.status) + '</span></td>',
         '<td>' + swatch(dims.ownerOk, esc(entry.owner), 'none') + '</td>',
         '<td>' + swatch(dims.intentOk, 'present', 'missing') + '</td>',
@@ -490,7 +493,7 @@
         return '<div class="hint">' + esc(g.question) + ' (add it to the Synonyms sheet)</div>';
       }).join('');
       return '<div class="card">' +
-        '<div class="card-head"><span class="card-title">' + esc(x.entry.title) + '</span>' +
+        '<div class="card-head"><span class="card-title">' + esc(x.entry.title) + (isDemo(x.entry) ? ' <span class="tag-demo">demo</span>' : '') + '</span>' +
         '<span class="card-meta">needs human input</span></div>' +
         rows + acroRows +
         '<div class="card-actions"><button class="primary" data-approve-entry="' + x.entry.id + '">Approve entry</button></div>' +
@@ -611,7 +614,7 @@
   function renderPolishSelect() {
     var sel = qs('polish-entry-select');
     var current = sel.value;
-    sel.innerHTML = activeEntries().map(function (e) { return '<option value="' + e.id + '">' + esc(e.title) + '</option>'; }).join('');
+    sel.innerHTML = activeEntries().map(function (e) { return '<option value="' + e.id + '">' + esc(e.title) + (isDemo(e) ? ' (demo)' : '') + '</option>'; }).join('');
     if (current) sel.value = current;
     renderPolishLocal();
   }
@@ -754,61 +757,61 @@
     var oldIso = new Date(now - 30 * 86400000).toISOString();
     var freshIso = new Date(now - 1 * 86400000).toISOString();
     var sources = [
-      { id: 's_gmv', name: 'gmv_daily.sql', type: 'sql', hash: 'demo1', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT SUM(a.order_amount) AS gmv_daily FROM orders a WHERE a.status = \'completed\' GROUP BY a.grass_date' },
-      { id: 's_buyers', name: 'active_buyers.sql', type: 'sql', hash: 'demo2', ingestedAt: new Date(now - 5 * 86400000).toISOString(), rawText: 'SELECT COUNT DISTINCT(b.buyer_id) AS active_buyers FROM a.buyer_events b GROUP BY b.grass_date' },
-      { id: 's_nmv', name: 'nmv_daily.sql', type: 'sql', hash: 'demo3', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT SUM(c.net_amount) AS nmv_daily FROM orders c GROUP BY c.grass_date' },
-      { id: 's_cvr', name: 'checkout_conversion.sql', type: 'sql', hash: 'demo4', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT COUNT(d.checkout_id) AS checkout_conversion FROM checkouts d' },
-      { id: 's_refund', name: 'refund_rate.sql', type: 'sql', hash: 'demo5', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT AVG(e.refund_flag) AS refund_rate FROM orders e' }
+      { id: 'demo_s_gmv', name: 'gmv_daily.sql', type: 'sql', hash: 'demo1', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT SUM(a.order_amount) AS gmv_daily FROM orders a WHERE a.status = \'completed\' GROUP BY a.grass_date' },
+      { id: 'demo_s_buyers', name: 'active_buyers.sql', type: 'sql', hash: 'demo2', ingestedAt: new Date(now - 5 * 86400000).toISOString(), rawText: 'SELECT COUNT DISTINCT(b.buyer_id) AS active_buyers FROM a.buyer_events b GROUP BY b.grass_date' },
+      { id: 'demo_s_nmv', name: 'nmv_daily.sql', type: 'sql', hash: 'demo3', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT SUM(c.net_amount) AS nmv_daily FROM orders c GROUP BY c.grass_date' },
+      { id: 'demo_s_cvr', name: 'checkout_conversion.sql', type: 'sql', hash: 'demo4', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT COUNT(d.checkout_id) AS checkout_conversion FROM checkouts d' },
+      { id: 'demo_s_refund', name: 'refund_rate.sql', type: 'sql', hash: 'demo5', ingestedAt: new Date(now - 20 * 86400000).toISOString(), rawText: 'SELECT AVG(e.refund_flag) AS refund_rate FROM orders e' }
     ];
     var entries = [
       {
-        id: 'e_gmv', title: 'gmv_daily', plainDefinition: 'gmv_daily is the sum of order amount from orders.',
+        id: 'demo_e_gmv', title: 'gmv_daily', plainDefinition: 'gmv_daily is the sum of order amount from orders.',
         explanation: 'gmv_daily is the sum of order amount from orders. It only counts rows where status is completed.',
         whenToUse: '', whyItMatters: '', pitfalls: ['This only includes rows with a specific status filter; check it matches what you expect.'],
         example: '', codeRef: sources[0].rawText,
         facts: [{ subject: 'gmv_daily', attribute: 'definition', value: 'gmv_daily is the sum of order amount from orders.', date: null }],
-        owner: '', source: 's_gmv', updatedAt: oldIso, version: 1, status: 'active', verified: false
+        owner: '', source: 'demo_s_gmv', updatedAt: oldIso, version: 1, status: 'active', verified: false
       },
       {
-        id: 'e_buyers', title: 'active_buyers', plainDefinition: 'active_buyers is the distinct count of buyer id from a.buyer_events.',
+        id: 'demo_e_buyers', title: 'active_buyers', plainDefinition: 'active_buyers is the distinct count of buyer id from a.buyer_events.',
         explanation: 'active_buyers is the distinct count of buyer id from a.buyer_events. This is a distinct count; duplicate rows are not counted twice, but confirm the distinct column is unique at the intended grain.',
         whenToUse: 'What is active_buyers?', whyItMatters: 'Tracks marketplace health day over day.',
         pitfalls: ['This is a distinct count; duplicate rows are not counted twice, but confirm the distinct column is unique at the intended grain.'],
         example: 'On a normal weekday, active_buyers is in the low millions.', codeRef: sources[1].rawText,
         facts: [{ subject: 'active_buyers', attribute: 'definition', value: 'active_buyers is the distinct count of buyer id from a.buyer_events.', date: null }],
-        owner: 'growth-analytics', source: 's_buyers', updatedAt: freshIso, version: 1, status: 'active', verified: true
+        owner: 'growth-analytics', source: 'demo_s_buyers', updatedAt: freshIso, version: 1, status: 'active', verified: true
       },
       {
-        id: 'e_nmv', title: 'nmv_daily', plainDefinition: 'nmv_daily is the sum of net amount from orders.',
+        id: 'demo_e_nmv', title: 'nmv_daily', plainDefinition: 'nmv_daily is the sum of net amount from orders.',
         explanation: 'nmv_daily is the sum of net amount from orders.',
         whenToUse: '', whyItMatters: '', pitfalls: [], example: '', codeRef: sources[2].rawText,
         facts: [
           { subject: 'nmv_daily', attribute: 'definition', value: 'nmv_daily is the sum of net amount from orders.', date: null },
           { subject: 'gmv_daily', attribute: 'definition', value: 'gmv_daily is the count of distinct orders from orders.', date: null }
         ],
-        owner: '', source: 's_nmv', updatedAt: oldIso, version: 1, status: 'active', verified: false
+        owner: '', source: 'demo_s_nmv', updatedAt: oldIso, version: 1, status: 'active', verified: false
       },
       {
-        id: 'e_gmv_dup', title: 'gmv_daily', plainDefinition: 'gmv_daily is the sum of order amount from orders.',
+        id: 'demo_e_gmv_dup', title: 'gmv_daily', plainDefinition: 'gmv_daily is the sum of order amount from orders.',
         explanation: 'gmv_daily is the sum of order amount from orders. It only counts rows where status is completed.',
         whenToUse: '', whyItMatters: '', pitfalls: ['This only includes rows with a specific status filter; check it matches what you expect.'],
         example: '', codeRef: sources[0].rawText,
         facts: [{ subject: 'gmv_daily', attribute: 'definition', value: 'gmv_daily is the sum of order amount from orders.', date: null }],
-        owner: '', source: 's_gmv', updatedAt: oldIso, version: 1, status: 'active', verified: false
+        owner: '', source: 'demo_s_gmv', updatedAt: oldIso, version: 1, status: 'active', verified: false
       },
       {
-        id: 'e_cvr', title: 'checkout_conversion', plainDefinition: 'checkout_conversion is the count of checkout id from checkouts.',
+        id: 'demo_e_cvr', title: 'checkout_conversion', plainDefinition: 'checkout_conversion is the count of checkout id from checkouts.',
         explanation: 'checkout_conversion is the count of checkout id from checkouts.',
         whenToUse: 'CVR by day', whyItMatters: '', pitfalls: [], example: '', codeRef: sources[3].rawText,
         facts: [{ subject: 'checkout_conversion', attribute: 'definition', value: 'checkout_conversion is the count of checkout id from checkouts.', date: null }],
-        owner: '', source: 's_cvr', updatedAt: oldIso, version: 1, status: 'active', verified: false
+        owner: '', source: 'demo_s_cvr', updatedAt: oldIso, version: 1, status: 'active', verified: false
       },
       {
-        id: 'e_refund', title: 'refund_rate', plainDefinition: 'refund_rate is the average of refund flag from orders.',
+        id: 'demo_e_refund', title: 'refund_rate', plainDefinition: 'refund_rate is the average of refund flag from orders.',
         explanation: 'refund_rate is the average of refund flag from orders.',
         whenToUse: 'What is refund_rate?', whyItMatters: '', pitfalls: [], example: '', codeRef: sources[4].rawText,
         facts: [{ subject: 'refund_rate', attribute: 'definition', value: 'refund_rate is the average of refund flag from orders.', date: '2026-01-01' }],
-        owner: '', source: 's_refund', updatedAt: oldIso, version: 1, status: 'active', verified: false
+        owner: '', source: 'demo_s_refund', updatedAt: oldIso, version: 1, status: 'active', verified: false
       }
     ];
     var synonyms = [{ term: 'GMV', alias: 'gross merchandise value' }];
@@ -840,6 +843,14 @@
   }
   qs('btn-load-demo-empty').addEventListener('click', loadDemo);
   qs('btn-load-demo-rail').addEventListener('click', loadDemo);
+
+  // ---------------------------------------------------------------- guide modal
+  function openGuide() { qs('guide-overlay').hidden = false; }
+  function closeGuide() { qs('guide-overlay').hidden = true; }
+  qs('btn-open-guide').addEventListener('click', openGuide);
+  qs('btn-close-guide').addEventListener('click', closeGuide);
+  qs('guide-overlay').addEventListener('click', function (e) { if (e.target === qs('guide-overlay')) closeGuide(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !qs('guide-overlay').hidden) closeGuide(); });
 
   function renderIngestSamples() {
     var host = qs('ingest-samples');
