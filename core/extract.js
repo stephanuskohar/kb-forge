@@ -143,6 +143,39 @@ var Extract = (function () {
     return notices;
   }
 
+  function dedupeLower(list) {
+    var seen = {};
+    var out = [];
+    list.forEach(function (item) {
+      var key = String(item).toLowerCase();
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      out.push(key);
+    });
+    return out;
+  }
+
+  function collectEntities(tables, joins, aggregates, where, groupByColumns) {
+    var raw = [];
+    tables.forEach(function (t) { raw.push(t.name); });
+    aggregates.forEach(function (a) { raw.push(a.alias || columnOf(a.expr)); });
+    joins.forEach(function (j) { raw.push(j.keyA); raw.push(j.keyB); });
+    groupByColumns.forEach(function (g) { raw.push(g.column); });
+    where.partitionColumns.forEach(function (p) { raw.push(p.column); });
+    where.whereConditions.forEach(function (c) { raw.push(c.column); });
+    return dedupeLower(raw);
+  }
+
+  function entitiesFromText(text) {
+    var raw = [];
+    var acronymRe = /\b[A-Z]{2,}\b/g;
+    var snakeCaseRe = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
+    var m;
+    while ((m = acronymRe.exec(text || '')) !== null) raw.push(m[0]);
+    while ((m = snakeCaseRe.exec(text || '')) !== null) raw.push(m[0]);
+    return dedupeLower(raw);
+  }
+
   function run(sql) {
     var tables = extractTables(sql);
     var joins = extractJoins(sql, tables);
@@ -158,10 +191,11 @@ var Extract = (function () {
       partitionColumns: where.partitionColumns,
       unknownFragments: where.unknownFragments,
       groupByColumns: groupByColumns,
-      notices: notices
+      notices: notices,
+      entities: collectEntities(tables, joins, aggregates, where, groupByColumns)
     };
   }
 
-  return { run: run };
+  return { run: run, entitiesFromText: entitiesFromText };
 })();
 if (typeof module !== 'undefined') module.exports = Extract;

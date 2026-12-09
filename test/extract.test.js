@@ -104,3 +104,15 @@ test('clean query raises no notices', function () {
   var result = Extract.run(CLEAN_SQL);
   assert.deepStrictEqual(result.notices, []);
 });
+
+test('entities collects every identifier the matcher needs, deduped and lowercase', function () {
+  var result = Extract.run(CLEAN_SQL);
+  assert.deepStrictEqual(result.entities.slice().sort(), [
+    'grass_date', 'order_count', 'orders', 'seller_id', 'sellers', 'status', 'total_gmv'
+  ].sort());
+});
+
+test('entitiesFromText pulls acronyms and snake_case identifiers from plain docs', function () {
+  var entities = Extract.entitiesFromText('GMV is computed from grass_date filters. SKU threshold applies.');
+  assert.deepStrictEqual(entities.slice().sort(), ['gmv', 'grass_date', 'sku'].sort());
+});
