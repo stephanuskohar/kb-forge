@@ -190,9 +190,11 @@
         <div class="card-actions">
           <button class="primary" id="btn-export-md">Download Markdown</button>
           <button id="btn-export-json">Download JSON chunks</button>
+          <button id="btn-export-copy">Select all and copy</button>
         </div>
+        <div class="hint">If your browser blocks the download inside this app, use Select all and copy instead.</div>
       </div>
-      <pre class="diff-block" id="export-preview" style="max-height: 420px; overflow:auto;"></pre>
+      <textarea class="diff-block" id="export-preview" readonly style="width:100%; min-height:420px; max-height:420px; resize:vertical; font-family:var(--mono);"></textarea>
     </section>
 
     <!-- Settings -->

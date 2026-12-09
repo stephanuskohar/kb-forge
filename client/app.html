@@ -727,7 +727,7 @@
   function renderExport() {
     var entries = exportEntries();
     var md = entries.map(entryMarkdown).join('\n\n---\n\n');
-    qs('export-preview').textContent = md || '(nothing to export)';
+    qs('export-preview').value = md || '(nothing to export)';
     qs('export-token-estimate').textContent = 'Token estimate: ' + Math.round(md.length / 4) + ' (chars / 4)';
   }
   qs('export-verified-only').addEventListener('change', renderExport);
@@ -738,6 +738,14 @@
   qs('btn-export-json').addEventListener('click', function () {
     var chunks = exportEntries().map(function (e) { return { id: e.id, title: e.title, text: entryMarkdown(e) }; });
     downloadFile('kb-forge-export.json', JSON.stringify(chunks, null, 2), 'application/json');
+  });
+  qs('btn-export-copy').addEventListener('click', function () {
+    var ta = qs('export-preview');
+    ta.focus();
+    ta.select();
+    var copied = false;
+    try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+    toast(copied ? 'Export text copied.' : 'Copy failed; select the text manually.', copied ? 'ok' : 'error');
   });
 
   // ---------------------------------------------------------------- demo data

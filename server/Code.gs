@@ -1,5 +1,10 @@
 var PROVIDER_IDS = ['anthropic', 'gemini', 'openai-compatible'];
 
+function setup() {
+  var ss = getOrCreateSpreadsheet();
+  Logger.log(ss.getUrl());
+}
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('KB Forge')
