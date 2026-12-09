@@ -1,0 +1,18 @@
+{
+  "name": "kb-forge",
+  "version": "1.0.0",
+  "description": "KB Forge: turns raw analyst artifacts into plain-language knowledge base entries for a company LLM.",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "ui": "node scripts/serve.js",
+    "copy:code": "node scripts/copy.js dist/Code.gs",
+    "copy:html": "node scripts/copy.js dist/index.html",
+    "copy:manifest": "node scripts/copy.js dist/appsscript.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
