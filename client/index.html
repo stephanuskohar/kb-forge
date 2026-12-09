@@ -1,0 +1,254 @@
+<div id="app">
+  <nav class="rail" aria-label="Views">
+    <div class="rail-brand">kb-forge<span class="caret">&gt;_</span></div>
+    <div class="rail-section-label">Views</div>
+    <div class="rail-node active" data-view="heatmap" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Heatmap</span>
+    </div>
+    <div class="rail-node" data-view="ingest" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Ingest</span>
+    </div>
+    <div class="rail-node" data-view="review" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Review queue</span>
+      <span class="count" id="count-review">0</span>
+    </div>
+    <div class="rail-node" data-view="gaps" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Gap cards</span>
+      <span class="count" id="count-gaps">0</span>
+    </div>
+    <div class="rail-node" data-view="retrieval" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Retrieval check</span>
+    </div>
+    <div class="rail-node" data-view="polish" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Polish</span>
+    </div>
+    <div class="rail-node" data-view="export" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">├─ </span>Export</span>
+    </div>
+    <div class="rail-node" data-view="settings" tabindex="0" role="button">
+      <span><span class="rail-tree-guide">└─ </span>Settings</span>
+    </div>
+    <div class="rail-section-label">Demo</div>
+    <div style="padding: 0 16px;">
+      <button id="btn-load-demo-rail" style="width:100%;">Load demo KB</button>
+    </div>
+  </nav>
+
+  <header class="console-header">
+    <span class="conn-dot" id="conn-dot" title="Connection status"></span>
+    <span class="mode-pill" id="mode-pill">MODE: LOCAL</span>
+    <div class="console-prompt" id="console-prompt">
+      <span class="glyph">&gt;</span>
+      <textarea id="console-input" placeholder="Paste a SQL query or a doc, then Run to ingest it&hellip;" rows="1"></textarea>
+    </div>
+    <button class="primary" id="btn-run">Run</button>
+  </header>
+
+  <main class="main">
+    <!-- Heatmap (hero) -->
+    <section class="view active" id="view-heatmap">
+      <div class="view-head">
+        <div>
+          <h2>Heatmap</h2>
+          <div class="sub">Entries &times; audit dimensions. The grid is the data.</div>
+        </div>
+        <button id="btn-rescore">Re-run audit</button>
+      </div>
+      <div id="heatmap-empty" class="empty-state" hidden>
+        <h3>No entries yet</h3>
+        <p>Load the demo KB to see a scored, flawed knowledge base, or paste a document into the console above.</p>
+        <div class="hint"><button class="primary" id="btn-load-demo-empty">Load demo KB</button></div>
+      </div>
+      <div id="heatmap-content" hidden>
+        <div class="hero">
+          <div class="score-block">
+            <svg class="score-ring" viewBox="0 0 180 180" aria-hidden="true">
+              <circle cx="90" cy="90" r="82" fill="none" stroke="var(--grid-line)" stroke-width="6"></circle>
+              <circle id="score-ring-arc" cx="90" cy="90" r="82" fill="none" stroke="var(--accent)" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="515" stroke-dashoffset="515" transform="rotate(-90 90 90)"></circle>
+            </svg>
+            <div style="display:flex; flex-direction:column; align-items:center;">
+              <div class="score-num"><span id="score-num">&ndash;</span><span class="unit">/100</span></div>
+            </div>
+          </div>
+          <div style="flex:none; width:1px; align-self:stretch; background:var(--border);"></div>
+          <div class="dim-grid" id="dim-grid"></div>
+        </div>
+        <div class="legend" id="grade-legend">
+          <span class="legend-item"><span class="chip" style="background:var(--ok);"></span>good (&ge;70)</span>
+          <span class="legend-item"><span class="chip" style="background:var(--warn);"></span>fair (40&ndash;69)</span>
+          <span class="legend-item"><span class="chip" style="background:var(--bad);"></span>poor (&lt;40)</span>
+        </div>
+        <div class="results-grid-wrap">
+          <table class="results-grid" id="heatmap-table">
+            <thead><tr id="heatmap-head"></tr></thead>
+            <tbody id="heatmap-body"></tbody>
+          </table>
+        </div>
+        <h3 style="margin-top: 32px; margin-bottom: 12px; font-size: 14px;">Top 10 fixes</h3>
+        <div id="top-fixes"></div>
+      </div>
+    </section>
+
+    <!-- Ingest -->
+    <section class="view" id="view-ingest">
+      <div class="view-head">
+        <div><h2>Ingest</h2><div class="sub">Paste a raw artifact. The router decides create / update / merge / duplicate / conflict / supersede / review.</div></div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <label for="ingest-title">Title (what this artifact is about)</label>
+          <input type="text" id="ingest-title" placeholder="e.g. gmv_daily">
+        </div>
+        <div class="field">
+          <label for="ingest-source-name">Source name</label>
+          <input type="text" id="ingest-source-name" placeholder="e.g. gmv_daily.sql">
+        </div>
+        <div class="field">
+          <label for="ingest-text">Raw SQL or document text</label>
+          <textarea id="ingest-text" rows="8" placeholder="Paste SQL (SELECT ... FROM ...) or plain documentation text&hellip;"></textarea>
+        </div>
+        <div class="card-actions">
+          <button class="primary" id="btn-ingest-run">Run</button>
+        </div>
+      </div>
+      <div id="ingest-samples"></div>
+      <div id="ingest-result"></div>
+    </section>
+
+    <!-- Review queue -->
+    <section class="view" id="view-review">
+      <div class="view-head">
+        <div><h2>Review queue</h2><div class="sub">Nothing here is applied to the KB until you approve or reject it.</div></div>
+      </div>
+      <div id="review-empty" class="empty-state" hidden><h3>Queue is clear</h3><p>Ingest a document from the console to populate this queue.</p></div>
+      <div id="review-list"></div>
+    </section>
+
+    <!-- Gap cards -->
+    <section class="view" id="view-gaps">
+      <div class="view-head">
+        <div><h2>Gap cards</h2><div class="sub">Needs human input. Answers write straight to the field; verified stays off until the entry is approved.</div></div>
+      </div>
+      <div id="gaps-empty" class="empty-state" hidden><h3>No gaps found</h3><p>Every active entry has an owner, an example, intent, and defined acronyms.</p></div>
+      <div id="gaps-list"></div>
+    </section>
+
+    <!-- Retrieval check -->
+    <section class="view" id="view-retrieval">
+      <div class="view-head">
+        <div><h2>Retrieval check</h2><div class="sub">Generates questions from entry facts and checks whether the top-3 KB matches contain the expected fact.</div></div>
+        <button class="primary" id="btn-run-retrieval">Run retrieval check</button>
+      </div>
+      <div id="retrieval-empty" class="empty-state" hidden><h3>No run yet</h3><p>Click &ldquo;Run retrieval check&rdquo; to generate questions from your entries.</p></div>
+      <div id="retrieval-summary"></div>
+      <div id="retrieval-list"></div>
+    </section>
+
+    <!-- Polish -->
+    <section class="view" id="view-polish">
+      <div class="view-head">
+        <div><h2>Polish</h2><div class="sub">Local rewrite on the left, AI suggestion on the right. AI output is a suggestion only &mdash; verified stays false until accepted.</div></div>
+      </div>
+      <div class="field" style="max-width: 420px;">
+        <label for="polish-entry-select">Entry</label>
+        <select id="polish-entry-select"></select>
+      </div>
+      <div id="polish-disabled-notice" class="card" hidden>
+        <div class="card-body">AI mode is off, or no key is saved for the active provider. Switch to AI mode in Settings to polish with AI. The local result is always shown below.</div>
+      </div>
+      <div class="card-actions" style="margin-bottom: 16px;">
+        <button class="primary" id="btn-polish-run">Polish with AI</button>
+      </div>
+      <div class="split">
+        <div class="pane">
+          <h4>Local</h4>
+          <div id="polish-local"></div>
+        </div>
+        <div class="pane">
+          <h4>AI suggestion</h4>
+          <div id="polish-ai"><p class="hint">Not yet requested.</p></div>
+          <div class="card-actions" id="polish-ai-actions" hidden>
+            <button class="primary" id="btn-polish-accept">Accept</button>
+            <button id="btn-polish-discard">Discard</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export -->
+    <section class="view" id="view-export">
+      <div class="view-head">
+        <div><h2>Export</h2><div class="sub">What the company LLM reads. Prose fields only; codeRef fenced at the end of each entry.</div></div>
+      </div>
+      <div class="card">
+        <label style="display:flex; align-items:center; gap:8px; color: var(--text);">
+          <input type="checkbox" id="export-verified-only" checked style="width:auto;">
+          Verified only
+        </label>
+        <div class="hint" id="export-token-estimate"></div>
+        <div class="card-actions">
+          <button class="primary" id="btn-export-md">Download Markdown</button>
+          <button id="btn-export-json">Download JSON chunks</button>
+        </div>
+      </div>
+      <pre class="diff-block" id="export-preview" style="max-height: 420px; overflow:auto;"></pre>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="view-settings">
+      <div class="view-head">
+        <div><h2>Settings</h2><div class="sub">Your own API key, your own provider. Keys never leave the server and never reach client JS.</div></div>
+      </div>
+      <div class="card" style="max-width: 560px;">
+        <div class="field">
+          <label>Mode</label>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-mode-local">Local (no API)</button>
+            <button id="btn-mode-ai">AI (your provider)</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="settings-provider">Provider</label>
+          <select id="settings-provider">
+            <option value="anthropic">Anthropic</option>
+            <option value="gemini">Gemini</option>
+            <option value="openai-compatible">OpenAI-compatible</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="settings-model">Model</label>
+          <input type="text" id="settings-model" placeholder="model id">
+        </div>
+        <div class="field" id="settings-baseurl-field" hidden>
+          <label for="settings-baseurl">Base URL</label>
+          <input type="url" id="settings-baseurl" placeholder="https://&hellip;">
+          <div class="hint">Your KB text is sent to this address.</div>
+        </div>
+        <div class="field">
+          <label for="settings-key">API key <span id="settings-key-status" class="hint"></span></label>
+          <input type="password" id="settings-key" placeholder="sk-&hellip;">
+          <div class="card-actions">
+            <button id="btn-save-key">Save key</button>
+            <button id="btn-clear-key">Clear key</button>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="primary" id="btn-test-connection">Test connection</button>
+        </div>
+        <div id="settings-test-result" class="hint"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="status-bar">
+    <span id="status-mode">mode: local</span>
+    <span class="sep">|</span>
+    <span id="status-provider">provider: &ndash;</span>
+    <span class="sep">|</span>
+    <span id="status-tokens">token estimate: &ndash;</span>
+    <span class="sep">|</span>
+    <span id="status-cap">AI calls this run: 0 / 10</span>
+  </footer>
+</div>
+<div class="toast-region" id="toast-region" aria-live="polite"></div>

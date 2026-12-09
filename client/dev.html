@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB Forge (local dev)</title>
+<script src="/core/extract.js"></script>
+<script src="/core/verbalize.js"></script>
+<script src="/core/gaps.js"></script>
+<script src="/core/match.js"></script>
+<script src="/core/router.js"></script>
+<script src="/core/audit.js"></script>
+<script src="/core/testgen.js"></script>
+<script src="/client/mock-gas.js"></script>
+</head>
+<body>
+<div id="app-root">Loading&hellip;</div>
+<script>
+(async function () {
+  var css = await (await fetch('/client/style.html')).text();
+  var styleEl = document.createElement('style');
+  styleEl.textContent = css;
+  document.head.appendChild(styleEl);
+
+  var shell = await (await fetch('/client/index.html')).text();
+  document.getElementById('app-root').innerHTML = shell;
+
+  var appJs = await (await fetch('/client/app.html')).text();
+  var script = document.createElement('script');
+  script.textContent = appJs;
+  document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>

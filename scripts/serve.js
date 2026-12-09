@@ -2,7 +2,10 @@ var http = require('http');
 var fs = require('fs');
 var path = require('path');
 
-var CLIENT_DIR = path.join(__dirname, '..', 'client');
+// Serves the whole project root (not just /client) so client/dev.html can
+// fetch its partials (client/style.html, client/index.html, client/app.html)
+// and the /core/*.js modules by plain relative URLs, with no build step.
+var ROOT_DIR = path.join(__dirname, '..');
 var PORT = 3000;
 
 var MIME = {
@@ -13,9 +16,9 @@ var MIME = {
 };
 
 var server = http.createServer(function (req, res) {
-  var urlPath = req.url === '/' ? '/dev.html' : req.url;
+  var urlPath = req.url === '/' ? '/client/dev.html' : req.url;
   var safePath = path.normalize(urlPath).replace(/^(\.\.[\/\\])+/, '');
-  var filePath = path.join(CLIENT_DIR, safePath);
+  var filePath = path.join(ROOT_DIR, safePath);
 
   fs.readFile(filePath, function (err, data) {
     if (err) {
@@ -30,5 +33,5 @@ var server = http.createServer(function (req, res) {
 });
 
 server.listen(PORT, function () {
-  console.log('Serving ' + CLIENT_DIR + ' at http://localhost:' + PORT);
+  console.log('Serving ' + ROOT_DIR + ' at http://localhost:' + PORT + ' (default page: client/dev.html)');
 });
